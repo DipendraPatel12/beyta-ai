@@ -1077,3 +1077,53 @@ input { font: inherit; margin: 0; }
   }
   .bai-log { scroll-behavior: auto; }
 }
+
+/* ---------- Login gate (guests who type or click) ---------- */
+.bai-login {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 48, 124, .45);
+  border-radius: inherit;
+}
+.bai-login[hidden] { display: none; }
+.bai-login__card {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 20px 16px;
+  text-align: center;
+  background: var(--beyta-surface);
+  border-radius: 16px;
+  box-shadow: var(--beyta-shadow-panel);
+}
+.bai-login__title { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--beyta-navy); }
+.bai-login__text { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--beyta-text-label); }
+.bai-login__actions { display: flex; flex-direction: column; gap: 8px; }
+.bai-login__btn {
+  display: block;
+  padding: 11px 16px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  color: var(--beyta-primary);
+  background: var(--beyta-surface);
+  border: 1px solid var(--beyta-border-chip);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bai-login__btn--primary { color: #fff; background: var(--beyta-primary); border-color: var(--beyta-primary); }
+.bai-login__later {
+  margin-top: 10px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--beyta-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

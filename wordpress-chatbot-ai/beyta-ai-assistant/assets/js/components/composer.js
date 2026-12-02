@@ -2,7 +2,7 @@
 import { h, icon } from '../utils/dom.js';
 import { t } from '../i18n/index.js';
 
-export function Composer({ onSend }) {
+export function Composer({ onSend, onBeforeInput }) {
   const input = h('input', {
     type: 'text',
     class: 'bai-composer__input',
@@ -18,6 +18,10 @@ export function Composer({ onSend }) {
     send.disabled = !input.value.trim();
   };
   input.addEventListener('input', sync);
+  // Guests: don't let them type; the caller shows the login prompt instead
+  input.addEventListener('focus', () => {
+    if (onBeforeInput && onBeforeInput() === false) input.blur();
+  });
 
   const form = h('form', { class: 'bai-composer', novalidate: true }, input, send);
   form.addEventListener('submit', (event) => {

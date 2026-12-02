@@ -1,9 +1,11 @@
 const { Router } = require('express');
 const { sequelize } = require('../config/db');
+const { requireWpUser } = require('../middlewares/auth.middleware');
+const { rateLimit } = require('../middlewares/rate-limit.middleware');
 
 const router = Router();
 
-// Health check: confirms the server is up and the database is reachable.
+// Health check: confirms the server is up and the database is reachable. No login needed.
 router.get('/health', async (_req, res) => {
   try {
     await sequelize.authenticate();
@@ -13,7 +15,16 @@ router.get('/health', async (_req, res) => {
   }
 });
 
+// Everything below this line needs a user signed by the WordPress plugin.
+router.use(requireWpUser);
+router.use(rateLimit({ name: 'api', windowMs: 60_000, max: 120 }));
+
+// Who does the server think I am? (the id comes from the signed headers only)
+router.get('/me', (req, res) => {
+  res.json({ success: true, user_id: req.userId });
+});
+
 // Feature routes are mounted here as they are built, e.g.:
-// router.use('/properties', require('./property.routes'));
+// router.use('/chat', require('./chat.routes'));
 
 module.exports = router;

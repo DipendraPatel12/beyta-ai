@@ -23,6 +23,10 @@ export const config = Object.freeze({
   apiBase: (user.apiBase || '').replace(/\/+$/, ''),
   tokenUrl: user.tokenUrl || '',
   nonce: user.nonce || '',
+  // Guests can open the widget; typing or clicking inside asks them to log in (see main.js)
+  loggedIn: user.loggedIn !== false, // defaults to true so the standalone demo page keeps working
+  loginUrl: user.loginUrl || '',
+  registerUrl: user.registerUrl || '',
   assetsUrl: user.assetsUrl || detectedAssets,
   version: user.version || 'dev',
   loadFont: user.loadFont !== false,

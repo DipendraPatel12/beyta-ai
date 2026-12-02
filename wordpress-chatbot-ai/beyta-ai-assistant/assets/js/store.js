@@ -9,6 +9,8 @@
  * Chat history lives in sessionStorage (survives page navigation,
  * cleared when the tab closes). Pill dismissal lives in localStorage.
  */
+import { config } from './config.js';
+
 const SESSION_KEY = 'beyta-ai:session:v1';
 const PILL_KEY = 'beyta-ai:pill-dismissed';
 
@@ -36,7 +38,16 @@ function write(storage, key, value) {
   }
 }
 
-const saved = read(sessionStorage, SESSION_KEY, null);
+let saved = read(sessionStorage, SESSION_KEY, null);
+// Logging in or out starts a fresh chat: never show one account's conversation to a guest or another user.
+if (saved && saved.loggedIn !== config.loggedIn) {
+  saved = null;
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* storage blocked: nothing to clear */
+  }
+}
 
 const state = {
   sessionId: saved?.sessionId || uid(),
@@ -51,6 +62,7 @@ const state = {
 function persist() {
   write(sessionStorage, SESSION_KEY, {
     sessionId: state.sessionId,
+    loggedIn: config.loggedIn,
     open: state.open,
     messages: state.messages,
     preferences: state.preferences,

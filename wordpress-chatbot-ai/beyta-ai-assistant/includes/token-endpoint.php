@@ -100,6 +100,10 @@ function beyta_ai_issue_token( WP_REST_Request $request ) {
 	if ( strlen( $secret ) < 32 ) {
 		return new WP_Error( 'beyta_ai_not_configured', __( 'Token signing is not configured.', 'beyta-ai-assistant' ), array( 'status' => 503 ) );
 	}
+	// Logged-in users only: no tokens for guests (get_current_user_id() is 0 without a valid cookie + nonce).
+	if ( ! get_current_user_id() ) {
+		return new WP_Error( 'beyta_ai_login_required', __( 'Please log in to use the assistant.', 'beyta-ai-assistant' ), array( 'status' => 401 ) );
+	}
 	if ( beyta_ai_rate_limited() ) {
 		return new WP_Error( 'rate_limited', __( 'Too many requests. Please try again in a few minutes.', 'beyta-ai-assistant' ), array( 'status' => 429 ) );
 	}

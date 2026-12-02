@@ -66,13 +66,21 @@ class BeytaAssistant extends HTMLElement {
       onCompareStart: () => store.setView('full'),
     });
 
+    // Every chat action goes through this: guests get the login prompt instead.
+    const allowed = () => {
+      if (config.loggedIn) return true;
+      this.showLogin();
+      return false;
+    };
+    this.allowed = allowed;
+
     const ctx = {
-      answer: (...args) => this.chat.answer(...args),
+      answer: (...args) => allowed() && this.chat.answer(...args),
       followUp: (...args) => this.chat.followUp(...args),
-      suggest: (...args) => this.chat.suggest(...args),
-      retry: (...args) => this.chat.retry(...args),
-      loadMore: (...args) => this.chat.loadMore(...args),
-      toggleCompare: (...args) => this.chat.toggleCompare(...args),
+      suggest: (...args) => allowed() && this.chat.suggest(...args),
+      retry: (...args) => allowed() && this.chat.retry(...args),
+      loadMore: (...args) => (allowed() ? this.chat.loadMore(...args) : false),
+      toggleCompare: (...args) => (allowed() ? this.chat.toggleCompare(...args) : false),
       isCompared: (id) => store.isCompared(id),
     };
     this.ctx = ctx;
@@ -92,7 +100,10 @@ class BeytaAssistant extends HTMLElement {
       'aria-label': t.logLabel,
       tabindex: '-1',
     });
-    this.composer = Composer({ onSend: (text) => this.chat.send(text) });
+    this.composer = Composer({
+      onSend: (text) => (allowed() ? this.chat.send(text) : false),
+      onBeforeInput: allowed,
+    });
     this.typing = typingIndicator();
     this.typing.classList.add('bai-typing-row');
     this.header = Header({
@@ -101,9 +112,10 @@ class BeytaAssistant extends HTMLElement {
       onToggleView: () => store.setView(store.state.view === 'full' ? 'compact' : 'full'),
     });
     this.tray = CompareTray({
-      onContinue: () => this.chat.compare([...store.state.compare]),
+      onContinue: () => allowed() && this.chat.compare([...store.state.compare]),
       onSkip: () => store.clearCompare(),
     });
+    this.loginGate = this.buildLoginGate();
 
     this.panel = h(
       'div',
@@ -112,6 +124,7 @@ class BeytaAssistant extends HTMLElement {
       this.log,
       this.tray.el,
       this.composer.el,
+      this.loginGate,
     );
     this.panel.inert = true;
     this.panel.addEventListener('keydown', (e) => this.onKeydown(e));
@@ -132,6 +145,53 @@ class BeytaAssistant extends HTMLElement {
       this.syncView();
       this.syncOpen(false);
     });
+  }
+
+  /* ---------- Login gate (guests) ---------- */
+
+  buildLoginGate() {
+    // Close the chat as the user leaves for the login page, so it doesn't reopen there
+    // (the open state is saved in sessionStorage and restored on the next page).
+    const leave = () => {
+      this.loginGate.hidden = true;
+      store.setOpen(false);
+    };
+    const login = h('a', { class: 'bai-login__btn bai-login__btn--primary', href: config.loginUrl || '#', onClick: leave }, t.loginButton);
+    const buttons = [login];
+    if (config.registerUrl) buttons.push(h('a', { class: 'bai-login__btn', href: config.registerUrl, onClick: leave }, t.registerButton));
+    const later = h('button', { type: 'button', class: 'bai-login__later', onClick: () => this.hideLogin() }, t.loginLater);
+
+    const gate = h(
+      'div',
+      { class: 'bai-login', role: 'alertdialog', 'aria-labelledby': 'bai-login-title', hidden: true },
+      h(
+        'div',
+        { class: 'bai-login__card' },
+        h('h3', { id: 'bai-login-title', class: 'bai-login__title' }, t.loginTitle),
+        h('p', { class: 'bai-login__text' }, t.loginText),
+        h('div', { class: 'bai-login__actions' }, ...buttons),
+        later,
+      ),
+    );
+    gate.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this.hideLogin();
+      }
+    });
+    this.loginPrimary = login;
+    return gate;
+  }
+
+  showLogin() {
+    if (config.loggedIn) return;
+    this.loginGate.hidden = false;
+    this.loginPrimary.focus({ preventScroll: true });
+  }
+
+  hideLogin() {
+    this.loginGate.hidden = true;
+    this.log.focus({ preventScroll: true });
   }
 
   /* ---------- Full view ---------- */
@@ -272,12 +332,16 @@ class BeytaAssistant extends HTMLElement {
     this.launcher.update(store.state);
     this.lockPageScroll(open && covering);
 
+    if (!open && this.loginGate) this.loginGate.hidden = true;
+
     if (open) {
-      this.chat.start();
+      // Live mode needs a logged-in user for the API; guests only see the panel until they log in
+      if (config.loggedIn || config.mode !== 'live') this.chat.start();
       this.scrollTo(this.log.lastElementChild);
       if (fromUser) {
         // Desktop: focus the input. Touch: don't pop the keyboard open.
-        const fine = window.matchMedia('(pointer: fine)').matches;
+        // Guests: don't focus the input on open (that would pop the login prompt before they did anything)
+        const fine = window.matchMedia('(pointer: fine)').matches && config.loggedIn;
         requestAnimationFrame(() => (fine ? this.composer.input : this.log).focus({ preventScroll: true }));
       }
     } else if (fromUser) {

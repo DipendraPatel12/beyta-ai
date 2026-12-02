@@ -90,6 +90,13 @@ export default {
   poweredBy: 'Powered by',
   brand: 'Beyta AI',
 
+  // Login gate (shown to guests when they type or click)
+  loginTitle: 'Log in to continue',
+  loginText: 'Create a free account or log in so Beyta AI can remember your preferences and find the right homes for you.',
+  loginButton: 'Log in',
+  registerButton: 'Create account',
+  loginLater: 'Not now',
+
   // Errors
   errorGeneric: 'Something went wrong. Please try again.',
   errorNetwork: "I can't reach the server right now. Check your connection and try again.",
