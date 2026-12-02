@@ -13,7 +13,8 @@
     "index:listings": "node scripts/index-listings.js",
     "check:wp-db": "node scripts/check-wp-db.js",
     "db:migrate:wp": "sequelize-cli db:migrate --config src/config/database.wp.js --migrations-path src/migrations-wp",
-    "db:migrate:wp:status": "sequelize-cli db:migrate:status --config src/config/database.wp.js --migrations-path src/migrations-wp"
+    "db:migrate:wp:status": "sequelize-cli db:migrate:status --config src/config/database.wp.js --migrations-path src/migrations-wp",
+    "score:demo": "node scripts/score-demo.js"
   },
   "keywords": [],
   "author": "",

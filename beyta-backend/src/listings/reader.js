@@ -99,6 +99,29 @@ async function knownLocations() {
   return locationCache.names;
 }
 
+// Which city is each place in? Map of lower-case place name -> lower-case city, for the scorer.
+// A city maps to itself; each piece of a neighbourhood field ("Rova 1, Rova 6") maps to its city.
+// Cached for 5 minutes.
+let cityMapCache = { at: 0, map: new Map() };
+async function locationCityMap() {
+  if (Date.now() - cityMapCache.at < 5 * 60_000) return cityMapCache.map;
+  const [rows] = await wpDb.query(
+    `SELECT DISTINCT city, neighborhood FROM \`${indexTable}\` WHERE is_active = 1 AND city IS NOT NULL`,
+  );
+  const map = new Map();
+  for (const { city, neighborhood } of rows) {
+    const c = String(city).trim().toLowerCase();
+    map.set(c, c);
+    for (const piece of String(neighborhood || '').toLowerCase().split(/[,·|/]/)) {
+      const name = piece.trim();
+      if (name && !map.has(name)) map.set(name, c);
+    }
+  }
+  cityMapCache = { at: Date.now(), map };
+  return map;
+}
+
 module.exports = {
-  getListing, getListings, listActive, searchListings, ownedListingIds, knownLocations, normalise, PUBLIC_COLUMNS, MAX_LIMIT,
+  getListing, getListings, listActive, searchListings, ownedListingIds, knownLocations, locationCityMap, normalise,
+  PUBLIC_COLUMNS, MAX_LIMIT,
 };
