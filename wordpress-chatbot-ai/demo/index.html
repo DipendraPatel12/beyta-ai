@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Beyta AI Assistant — Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <!-- Stand-in for the beyta.com page, so the widget can be tested in context -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="logo" href="#">BEYTA</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#">Buy</a><a href="#">Rent</a><a href="#">Projects</a><a href="#">Advisors</a>
+        <a href="#">Match Score</a><a href="#">Valuation</a>
+      </nav>
+      <a class="btn btn--navy" href="#">Sign In</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">Your next home. A clearer decision.</p>
+        <h1>Find A Home.<br>Know Why It Fits.</h1>
+        <p class="lead">Explore homes, compare the details, and see how each fits your priorities.</p>
+        <form class="search" onsubmit="return false">
+          <input type="text" placeholder="City, neighborhood, or address" aria-label="Search location">
+          <select aria-label="Property type"><option>Any type</option></select>
+          <select aria-label="Price"><option>Any price</option></select>
+          <button class="btn btn--blue" type="submit">Search</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container two-col">
+        <div>
+          <p class="eyebrow eyebrow--blue">Sell with Beyta</p>
+          <h2>Give your home the presentation it deserves. <span>Completely free.</span></h2>
+          <p>Professional photography, an immersive 3D tour, and a Beyta listing.</p>
+        </div>
+        <div class="placeholder-card">Example listing</div>
+      </div>
+    </section>
+
+    <section class="section section--soft">
+      <div class="container">
+        <h2>Demo notes</h2>
+        <ul class="notes">
+          <li>Click the round button bottom-right to open the assistant.</li>
+          <li>Resize the window or use DevTools device mode (Ctrl+Shift+M) — phones get a full-screen chat.</li>
+          <li>Mode: <strong>mock</strong> (fake data in the browser). The chat is kept while the tab is open.</li>
+        </ul>
+        <button class="btn btn--outline" type="button" id="reset-demo">Reset chat &amp; reload</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container">© Beyta — demo page for the AI assistant widget</div></footer>
+
+  <script>
+    // In WordPress this object is printed by beyta-ai-assistant.php
+    window.BeytaAI = { mode: 'mock', debug: true };
+
+    document.getElementById('reset-demo').addEventListener('click', function () {
+      Object.keys(sessionStorage).filter(function (k) { return k.indexOf('beyta-ai:') === 0; })
+        .forEach(function (k) { sessionStorage.removeItem(k); });
+      localStorage.removeItem('beyta-ai:pill-dismissed');
+      location.reload();
+    });
+  </script>
+  <script type="module" src="../beyta-ai-assistant/assets/js/main.js"></script>
+</body>
+</html>

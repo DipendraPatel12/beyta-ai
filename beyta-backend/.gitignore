@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contain secrets) - keep .env.example
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+
+# Local data dumps / exports
+*.dump
+*.sql.gz
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
