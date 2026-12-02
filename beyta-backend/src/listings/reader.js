@@ -73,4 +73,32 @@ async function searchListings(input, { mode = 'buy' } = {}) {
   return filterOutput(rows.map(normalise), mode);
 }
 
-module.exports = { getListing, getListings, listActive, searchListings, normalise, PUBLIC_COLUMNS, MAX_LIMIT };
+/**
+ * Which listings does this user own? Used to make sure a seller only attaches their own listings.
+ * Returns the ids from `ids` that are live and owned by `userId`.
+ */
+async function ownedListingIds(userId, ids) {
+  const list = [...new Set((ids || []).map(Number).filter(Number.isInteger))];
+  if (!list.length) return [];
+  const [rows] = await wpDb.query(
+    `SELECT listing_id FROM \`${indexTable}\` WHERE owner_user_id = ? AND is_active = 1 AND listing_id IN (?)`,
+    [Number(userId), list],
+  );
+  return rows.map((r) => Number(r.listing_id));
+}
+
+// City and neighbourhood names that exist in live listings (cached for 5 minutes).
+let locationCache = { at: 0, names: new Set() };
+async function knownLocations() {
+  if (Date.now() - locationCache.at < 5 * 60_000) return locationCache.names;
+  const [rows] = await wpDb.query(
+    `SELECT city AS name FROM \`${indexTable}\` WHERE is_active = 1 AND city IS NOT NULL
+     UNION SELECT neighborhood FROM \`${indexTable}\` WHERE is_active = 1 AND neighborhood IS NOT NULL`,
+  );
+  locationCache = { at: Date.now(), names: new Set(rows.map((r) => String(r.name).trim().toLowerCase())) };
+  return locationCache.names;
+}
+
+module.exports = {
+  getListing, getListings, listActive, searchListings, ownedListingIds, knownLocations, normalise, PUBLIC_COLUMNS, MAX_LIMIT,
+};

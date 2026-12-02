@@ -1,4 +1,4 @@
-// Builds wp_beyta_listings_index from the WordPress tables.
+// Builds wp_beyta_newone_listings_index from the WordPress tables.
 // Reads with the read-only connection; writes with the write connection.
 // Never deletes rows (the write account has no DELETE): listings that are no
 // longer live are marked is_active = 0.

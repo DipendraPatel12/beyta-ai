@@ -15,7 +15,7 @@ const base = {
   dialectOptions: process.env.NODE_ENV === 'production' ? {} : { allowPublicKeyRetrieval: true },
   // Keeps our migration history out of the way of WordPress tables.
   migrationStorage: 'sequelize',
-  migrationStorageTableName: `${process.env.WP_TABLE_PREFIX || 'wp_'}beyta_migrations`,
+  migrationStorageTableName: require('./tables').table('migrations'),
 };
 
 module.exports = {

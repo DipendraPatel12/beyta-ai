@@ -2,7 +2,7 @@
 // New columns are hidden by default until someone adds them to PUBLIC_COLUMNS on purpose.
 const cfg = require('../listings/config');
 
-// Columns of wp_beyta_listings_index that tools may return (owner and contact data excluded).
+// Columns of wp_beyta_newone_listings_index that tools may return (owner and contact data excluded).
 const PUBLIC_COLUMNS = [
   'listing_id', 'url', 'title', 'listing_type', 'property_type_id', 'property_type',
   'city_id', 'city', 'neighborhood', 'address', 'lat', 'lng', 'price', 'currency',

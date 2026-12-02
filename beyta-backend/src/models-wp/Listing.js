@@ -2,7 +2,7 @@
 
 const { indexTable } = require('../listings/config');
 
-// Read model for wp_beyta_listings_index. owner_user_id is deliberately left out of the
+// Read model for wp_beyta_newone_listings_index. owner_user_id is deliberately left out of the
 // model's public use: tools should go through src/listings/reader.js, which has the allowlist.
 module.exports = (sequelize, DataTypes) =>
   sequelize.define(

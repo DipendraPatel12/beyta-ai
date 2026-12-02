@@ -91,4 +91,4 @@ function validateToolInput(tool, input) {
   return value;
 }
 
-module.exports = { validateToolInput, schemas, MAX_LIMIT, MAX_COMPARE, FORBIDDEN_KEYS };
+module.exports = { validateToolInput, assertNoForbiddenKeys, schemas, MAX_LIMIT, MAX_COMPARE, FORBIDDEN_KEYS };

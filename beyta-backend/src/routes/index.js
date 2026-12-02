@@ -24,6 +24,8 @@ router.get('/me', (req, res) => {
   res.json({ success: true, user_id: req.userId });
 });
 
+router.use('/preferences', require('./preferences.routes'));
+
 // Feature routes are mounted here as they are built, e.g.:
 // router.use('/chat', require('./chat.routes'));
 

@@ -28,6 +28,25 @@ const writePool = mysql.createPool({
   ...(process.env.NODE_ENV === 'production' ? {} : { allowPublicKeyRetrieval: true }),
 });
 
+// Runtime access for OUR tables only (preferences, history, later notifications). The beyta_ai_app
+// account has SELECT/INSERT/UPDATE on specific wp_beyta_newone_* tables and nothing else, so a bug
+// here cannot touch WordPress tables or users. See docs/sql/grants-wp.sql.
+const appPool = mysql.createPool({
+  host: process.env.WP_DB_HOST || '127.0.0.1',
+  port: Number(process.env.WP_DB_PORT) || 3306,
+  database: process.env.WP_DB_NAME,
+  user: process.env.WP_DB_APP_USER,
+  password: process.env.WP_DB_APP_PASSWORD,
+  charset: 'utf8mb4',
+  connectionLimit: 5,
+  ...(process.env.NODE_ENV === 'production' ? {} : { allowPublicKeyRetrieval: true }),
+});
+
 const prefix = process.env.WP_TABLE_PREFIX || 'wp_';
 
-module.exports = { wpDb: pool, wpDbWrite: writePool, wpTable: (name) => `${prefix}${name}` };
+module.exports = {
+  wpDb: pool,
+  wpDbWrite: writePool,
+  wpDbApp: appPool,
+  wpTable: (name) => `${prefix}${name}`,
+};

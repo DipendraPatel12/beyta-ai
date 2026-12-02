@@ -3,11 +3,11 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
-const prefix = process.env.WP_TABLE_PREFIX || 'wp_';
+const { wpPrefix: prefix, table } = require('../config/tables');
 
 module.exports = {
   prefix,
-  indexTable: `${prefix}beyta_listings_index`,
+  indexTable: table('listings_index'),
   siteUrl: (process.env.WP_SITE_URL || '').replace(/\/+$/, ''),
   postType: 'property',
   liveStatuses: ['publish'], // a listing is "live" when its WordPress status is in this list

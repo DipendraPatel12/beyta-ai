@@ -5,8 +5,8 @@
 // The table may already exist (it was first created by hand during development),
 // so this migration skips creation in that case and just records itself as applied.
 
-const prefix = process.env.WP_TABLE_PREFIX || 'wp_';
-const TABLE = `${prefix}beyta_listings_index`;
+const { table } = require('../config/tables');
+const TABLE = table('listings_index');
 
 module.exports = {
   async up(queryInterface, Sequelize) {

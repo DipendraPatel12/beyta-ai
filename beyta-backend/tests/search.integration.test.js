@@ -46,7 +46,7 @@ test('results never include owner or contact fields', async () => {
 });
 
 test('an injection attempt in a value is harmless', async () => {
-  const rows = await searchListings({ city: "x'; DROP TABLE wp_beyta_listings_index; --" });
+  const rows = await searchListings({ city: "x'; DROP TABLE wp_beyta_newone_listings_index; --" });
   assert.deepEqual(rows, []);
   const after = await searchListings({});
   assert.ok(after.length > 0, 'the table is still there');
