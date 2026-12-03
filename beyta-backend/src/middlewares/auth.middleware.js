@@ -29,35 +29,55 @@ function safeEqualHex(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-/** Express middleware: sets req.userId (a number) or answers 401/503. */
-function requireWpUser(req, _res, next) {
+/** Shared HMAC verification for WordPress -> Node requests (either a positive user id or "system"). */
+function verifyHmacRequest(req, expectedActorPattern) {
   const secret = process.env.BEYTA_AI_SHARED_SECRET || '';
   if (secret.length < MIN_SECRET_LENGTH) {
-    return next(new HttpError(503, 'Authentication is not configured', 'auth_not_configured'));
+    throw new HttpError(503, 'Authentication is not configured', 'auth_not_configured');
   }
 
-  const userId = req.get('x-beyta-user-id');
+  const actor = req.get('x-beyta-user-id');
   const timestamp = req.get('x-beyta-timestamp');
   const signature = req.get('x-beyta-signature');
-  if (!userId || !timestamp || !signature) {
-    return next(new HttpError(401, 'Missing authentication headers', 'unauthenticated'));
+  if (!actor || !timestamp || !signature) {
+    throw new HttpError(401, 'Missing authentication headers', 'unauthenticated');
   }
-  if (!USER_ID.test(userId) || !/^\d{9,12}$/.test(timestamp)) {
-    return next(new HttpError(401, 'Invalid authentication headers', 'unauthenticated'));
+  if (!expectedActorPattern.test(actor) || !/^\d{9,12}$/.test(timestamp)) {
+    throw new HttpError(401, 'Invalid authentication headers', 'unauthenticated');
   }
 
   const skew = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
   if (skew > MAX_SKEW_SECONDS) {
-    return next(new HttpError(401, 'Request has expired', 'unauthenticated'));
+    throw new HttpError(401, 'Request has expired', 'unauthenticated');
   }
 
-  const expected = sign({ secret, timestamp, userId, method: req.method, url: req.originalUrl, rawBody: req.rawBody });
+  const expected = sign({ secret, timestamp, userId: actor, method: req.method, url: req.originalUrl, rawBody: req.rawBody });
   if (!safeEqualHex(signature, expected)) {
-    return next(new HttpError(401, 'Invalid signature', 'unauthenticated'));
+    throw new HttpError(401, 'Invalid signature', 'unauthenticated');
   }
 
-  req.userId = Number(userId);
-  return next();
+  return actor;
 }
 
-module.exports = { requireWpUser, sign, MAX_SKEW_SECONDS };
+/** Express middleware: sets req.userId (a number) or answers 401/503. */
+function requireWpUser(req, _res, next) {
+  try {
+    req.userId = Number(verifyHmacRequest(req, USER_ID));
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/** Express middleware: verifies server-to-server system calls (e.g. WordPress listing sync hooks). */
+function requireWpSystem(req, _res, next) {
+  try {
+    verifyHmacRequest(req, /^system$/);
+    req.isSystem = true;
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { requireWpUser, requireWpSystem, sign, MAX_SKEW_SECONDS };

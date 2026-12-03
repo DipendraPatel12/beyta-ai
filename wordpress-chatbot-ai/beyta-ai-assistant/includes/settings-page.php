@@ -54,7 +54,10 @@ function beyta_ai_render_settings_page() {
 		return;
 	}
 	$s          = beyta_ai_settings();
-	$has_secret = beyta_ai_secret_from_constant() || '' !== $s['jwt_secret'];
+	$saved_key  = '' !== $s['shared_secret'] ? $s['shared_secret'] : $s['jwt_secret'];
+	$has_secret = beyta_ai_secret_from_constant() || '' !== $saved_key;
+	$health_url = rest_url( 'beyta-ai/v1/health' );
+	$rest_nonce = wp_create_nonce( 'wp_rest' );
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Beyta AI Assistant', 'beyta-ai-assistant' ); ?></h1>
@@ -97,44 +100,79 @@ function beyta_ai_render_settings_page() {
 							<label><input type="radio" name="<?php echo beyta_ai_field_name( 'mode' ); ?>" value="mock" <?php checked( $s['mode'], 'mock' ); ?>>
 							<?php esc_html_e( 'Demo — sample data in the browser (no backend needed)', 'beyta-ai-assistant' ); ?></label><br>
 							<label><input type="radio" name="<?php echo beyta_ai_field_name( 'mode' ); ?>" value="live" <?php checked( $s['mode'], 'live' ); ?>>
-							<?php esc_html_e( 'Live — connect to the Beyta AI API (Express)', 'beyta-ai-assistant' ); ?></label>
+							<?php esc_html_e( 'Live — connect to the Beyta AI API (Express) via WordPress proxy', 'beyta-ai-assistant' ); ?></label>
 						</fieldset>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="beyta-ai-api"><?php esc_html_e( 'API base URL', 'beyta-ai-assistant' ); ?></label></th>
+					<th scope="row"><label for="beyta-ai-api"><?php esc_html_e( 'Backend URL', 'beyta-ai-assistant' ); ?></label></th>
 					<td>
-						<input id="beyta-ai-api" type="url" class="regular-text code" name="<?php echo beyta_ai_field_name( 'api_base' ); ?>" value="<?php echo esc_attr( $s['api_base'] ); ?>" placeholder="https://api.beyta.com/v1">
-						<p class="description"><?php esc_html_e( 'The Express server. It must allow CORS from this site and verify the JWT below.', 'beyta-ai-assistant' ); ?></p>
+						<?php if ( beyta_ai_backend_url_from_constant() ) : ?>
+							<p><span class="dashicons dashicons-yes-alt" style="color:#00a32a"></span> <code><?php echo esc_html( beyta_ai_backend_url() ); ?></code> <?php esc_html_e( '(set in wp-config.php via BEYTA_AI_BACKEND_URL)', 'beyta-ai-assistant' ); ?></p>
+						<?php else : ?>
+							<input id="beyta-ai-api" type="url" class="regular-text code" name="<?php echo beyta_ai_field_name( 'api_base' ); ?>" value="<?php echo esc_attr( $s['api_base'] ); ?>" placeholder="http://127.0.0.1:4000">
+							<p class="description"><?php esc_html_e( 'Server-to-server Express URL (never exposed to visitors). Usually http://127.0.0.1:4000 on the same server.', 'beyta-ai-assistant' ); ?></p>
+						<?php endif; ?>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="beyta-ai-secret"><?php esc_html_e( 'JWT secret', 'beyta-ai-assistant' ); ?></label></th>
+					<th scope="row"><label for="beyta-ai-secret"><?php esc_html_e( 'Shared secret', 'beyta-ai-assistant' ); ?></label></th>
 					<td>
 						<?php if ( beyta_ai_secret_from_constant() ) : ?>
-							<p><span class="dashicons dashicons-yes-alt" style="color:#00a32a"></span> <?php esc_html_e( 'Set in wp-config.php (BEYTA_AI_JWT_SECRET). This is the recommended setup.', 'beyta-ai-assistant' ); ?></p>
+							<p><span class="dashicons dashicons-yes-alt" style="color:#00a32a"></span> <?php esc_html_e( 'Set via BEYTA_AI_SHARED_SECRET (wp-config.php or environment). This is the recommended setup.', 'beyta-ai-assistant' ); ?></p>
 						<?php else : ?>
-							<input id="beyta-ai-secret" type="password" class="regular-text code" autocomplete="new-password" name="<?php echo beyta_ai_field_name( 'jwt_secret' ); ?>" value="" placeholder="<?php echo $has_secret ? esc_attr__( '•••••••• (saved — leave empty to keep)', 'beyta-ai-assistant' ) : esc_attr__( 'At least 32 random characters', 'beyta-ai-assistant' ); ?>">
+							<input id="beyta-ai-secret" type="password" class="regular-text code" autocomplete="new-password" name="<?php echo beyta_ai_field_name( 'shared_secret' ); ?>" value="" placeholder="<?php echo $has_secret ? esc_attr__( '•••••••• (saved — leave empty to keep)', 'beyta-ai-assistant' ) : esc_attr__( 'At least 32 random characters', 'beyta-ai-assistant' ); ?>">
 							<?php if ( $has_secret ) : ?>
-								<label style="margin-left:8px"><input type="checkbox" name="<?php echo beyta_ai_field_name( 'jwt_secret_clear' ); ?>" value="1"> <?php esc_html_e( 'Remove', 'beyta-ai-assistant' ); ?></label>
+								<label style="margin-left:8px"><input type="checkbox" name="<?php echo beyta_ai_field_name( 'shared_secret_clear' ); ?>" value="1"> <?php esc_html_e( 'Remove', 'beyta-ai-assistant' ); ?></label>
 							<?php endif; ?>
 							<p class="description">
-								<?php esc_html_e( 'Shared with the Express server to sign visitor tokens. Better: add this line to wp-config.php instead of saving it here:', 'beyta-ai-assistant' ); ?><br>
-								<code>define( 'BEYTA_AI_JWT_SECRET', 'your-long-random-secret' );</code>
+								<?php esc_html_e( 'Must match BEYTA_AI_SHARED_SECRET in beyta-backend/.env. Better: add this line to wp-config.php instead of saving it here:', 'beyta-ai-assistant' ); ?><br>
+								<code>define( 'BEYTA_AI_SHARED_SECRET', 'your-long-random-secret' );</code>
 							</p>
 						<?php endif; ?>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="beyta-ai-ttl"><?php esc_html_e( 'Token lifetime', 'beyta-ai-assistant' ); ?></label></th>
+					<th scope="row"><?php esc_html_e( 'WordPress proxy', 'beyta-ai-assistant' ); ?></th>
 					<td>
-						<input id="beyta-ai-ttl" type="number" min="60" max="86400" step="60" class="small-text" name="<?php echo beyta_ai_field_name( 'token_ttl' ); ?>" value="<?php echo esc_attr( $s['token_ttl'] ); ?>"> <?php esc_html_e( 'seconds', 'beyta-ai-assistant' ); ?>
-						<p class="description"><?php esc_html_e( 'Default 900 (15 minutes). The widget renews tokens automatically.', 'beyta-ai-assistant' ); ?></p>
+						<code><?php echo esc_html( untrailingslashit( rest_url( 'beyta-ai/v1' ) ) ); ?></code>
+						<p class="description"><?php esc_html_e( 'The browser widget calls this WordPress REST namespace, which verifies the user and signs requests to Express.', 'beyta-ai-assistant' ); ?></p>
+						<p style="margin-top:8px">
+							<button type="button" class="button" id="beyta-ai-test-btn"><?php esc_html_e( 'Test Backend Connection', 'beyta-ai-assistant' ); ?></button>
+							<span id="beyta-ai-test-result" style="margin-left:10px;font-weight:500;"></span>
+						</p>
+						<script>
+						(function(){
+							var btn = document.getElementById('beyta-ai-test-btn');
+							var out = document.getElementById('beyta-ai-test-result');
+							if (!btn || !out) return;
+							btn.addEventListener('click', function(){
+								btn.disabled = true;
+								out.style.color = '#50575e';
+								out.textContent = <?php echo wp_json_encode( __( 'Testing...', 'beyta-ai-assistant' ) ); ?>;
+								fetch(<?php echo wp_json_encode( $health_url ); ?>, {
+									credentials: 'same-origin',
+									headers: { 'X-WP-Nonce': <?php echo wp_json_encode( $rest_nonce ); ?> }
+								})
+								.then(function(r){ return r.json().then(function(d){ return { ok: r.ok, data: d }; }); })
+								.then(function(res){
+									if (res.ok && res.data && res.data.success) {
+										out.style.color = '#00a32a';
+										out.textContent = 'Connected (DB: ' + (res.data.health && res.data.health.database || 'ok') + ', signed WP user #' + (res.data.auth && res.data.auth.user_id) + ')';
+									} else {
+										out.style.color = '#d63638';
+										out.textContent = (res.data && (res.data.message || (res.data.auth && res.data.auth.message))) || 'Connection failed';
+									}
+								})
+								.catch(function(err){
+									out.style.color = '#d63638';
+									out.textContent = err.message || 'Request failed';
+								})
+								.finally(function(){ btn.disabled = false; });
+							});
+						})();
+						</script>
 					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Token endpoint', 'beyta-ai-assistant' ); ?></th>
-					<td><code><?php echo esc_html( rest_url( 'beyta-ai/v1/token' ) ); ?></code></td>
 				</tr>
 			</table>
 

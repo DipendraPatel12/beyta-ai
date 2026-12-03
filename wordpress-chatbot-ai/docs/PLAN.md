@@ -9,17 +9,19 @@ Design source: Figma file "Beyta (Claude)", section *Dark Theme*.
 
 | Frontend (this repo) | Backend (Express — built separately) |
 |---|---|
-| Chat widget UI, responsive, matching Figma | Endpoints in `docs/api-contract.md` |
-| WordPress plugin (loads widget, passes config, issues JWT) | AI integration, scoring, match % |
+| Chat widget UI, responsive, matching Figma | Endpoints under `/api/*` (`beyta-backend`) |
+| WordPress plugin (loads widget, proxies REST calls with HMAC auth, listing sync hooks) | AI integration, scoring, match % |
 | Mock mode with contract-shaped data | Property data access |
 | API contract document | Preferences storage, alerts job, auth verification |
 
 ## Architecture
 
 ```
-Browser widget ──fetch + Bearer JWT──▶ Express API ──▶ AI model + property data
-      ▲
-      └── WordPress plugin prints window.BeytaAI config and issues the JWT
+Browser widget ──same-origin + X-WP-Nonce──▶ WordPress REST (/wp-json/beyta-ai/v1/*)
+                                                      │
+                                          HMAC-SHA256 signed headers
+                                                      ▼
+                                             Express API (/api/*) ──▶ AI model + MySQL
 ```
 
 - Widget lives in a Shadow DOM → theme / Elementor CSS cannot break it.

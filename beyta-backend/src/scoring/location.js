@@ -15,7 +15,8 @@ function locationInfo(listing, prefs, context = {}) {
 
   const city = norm(listing.city);
   const placeNames = new Set([city, ...pieces(listing.neighborhood)].filter(Boolean));
-  const exact = preferred.some((p) => placeNames.has(p));
+  const matchedIndex = preferred.findIndex((p) => placeNames.has(p));
+  const exact = matchedIndex !== -1;
 
   const cityOf = context.locationCity;
   const preferredCities = new Set(preferred.map((p) => cityOf?.get(p)).filter(Boolean));
@@ -24,6 +25,7 @@ function locationInfo(listing, prefs, context = {}) {
     applicable: true,
     known: placeNames.size > 0,
     exact, // the listing is in one of the preferred places
+    matched: exact ? String(prefs.locations.filter((p) => norm(p))[matchedIndex]).trim() : null, // the place the user named
     sameCity: Boolean(city) && preferredCities.has(city), // right city, different place
     wrongCity: !exact && Boolean(city) && preferredCities.size > 0 && !preferredCities.has(city),
   };

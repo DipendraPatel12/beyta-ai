@@ -13,71 +13,35 @@ alerts and preferences sections are outlined and will be detailed in later miles
 
 | Item | Value |
 |---|---|
-| Base URL | `https://api.beyta.com/v1` (configurable, `apiBase`) |
+| Browser Base URL | `/wp-json/beyta-ai/v1` (WordPress REST proxy, injected as `window.BeytaAI.apiBase`) |
+| Backend Base URL | `http://127.0.0.1:4000/api` (server-to-server only; Express never receives browser traffic) |
 | Format | JSON, UTF-8. Request keys are `snake_case`. |
-| Auth | `Authorization: Bearer <jwt>` on every request |
+| Auth (Browser → WP) | WordPress login cookie + `X-WP-Nonce` (logged-in users only) |
+| Auth (WP → Express) | HMAC-SHA256 headers (`X-Beyta-User-Id`, `X-Beyta-Timestamp`, `X-Beyta-Signature`) using `BEYTA_AI_SHARED_SECRET` |
 | Currency | Amounts are integers in ILS (₪), e.g. `2350000` |
 
-### Auth (JWT issued by WordPress)
+### Auth (WordPress REST Proxy + HMAC-SHA256)
 
-1. The widget calls `POST /wp-json/beyta-ai/v1/token` on the WordPress site. The plugin handles this.
-2. WordPress replies `{ "token": "<jwt>", "expires_in": 900 }`.
-3. The JWT is signed with HS256 using the shared secret `BEYTA_AI_JWT_SECRET` (at least 32 characters):
-
-```json
-// logged-in user
-{ "iss": "https://beyta.com", "aud": "beyta-ai", "sub": "wp:42", "gid": "036b7efe-…", "iat": 1795695938, "exp": 1795696838, "name": "Dana" }
-// guest
-{ "iss": "https://beyta.com", "aud": "beyta-ai", "sub": null,    "gid": "43d0541f-…", "iat": 1795695938, "exp": 1795696838 }
-```
-
-| Claim | Meaning |
-|---|---|
-| `sub` | `wp:<user id>` when logged in to WordPress, otherwise `null` |
-| `gid` | Stable anonymous id kept in a cookie for one year, so guest preferences survive between visits. When `sub` is set, merge the guest's data into the user. |
-| `name` | Display name, for logged-in users only. Add the email with the `beyta_ai_token_claims` filter if needed. |
-
-**Express verification** (tested against tokens from the plugin):
-
-```js
-import jwt from 'jsonwebtoken';
-
-export function auth(req, res, next) {
-  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-  try {
-    req.user = jwt.verify(token, process.env.BEYTA_AI_JWT_SECRET, {
-      algorithms: ['HS256'],
-      audience: 'beyta-ai',
-      issuer: 'https://beyta.com',          // your WordPress home URL
-    });
-    req.userKey = req.user.sub || `guest:${req.user.gid}`;   // key for preferences/history
-    next();
-  } catch (e) {
-    res.status(401).json({ error: { code: 'unauthorized', message: e.message } });
-  }
-}
-```
-
-On `401` the widget fetches a fresh token once and retries the request.
-
-The token endpoint only answers requests from the site itself (Origin/Referer check) and allows
-30 tokens per 10 minutes per IP. On a staging domain or behind a CDN, see the `beyta_ai_token_allowed_hosts`
-and `beyta_ai_client_ip` filters in the plugin's readme.txt.
+1. The widget calls `/wp-json/beyta-ai/v1/*` on the same WordPress origin with `credentials: 'same-origin'` and `X-WP-Nonce`.
+2. WordPress checks the Origin/Referer host and verifies `get_current_user_id() > 0` (guests receive `401`).
+3. WordPress forwards the call to Express (`/api/*`) signed with `BEYTA_AI_SHARED_SECRET`:
+   - `X-Beyta-User-Id`: WordPress user ID (or `system` for internal `/api/internal/*` listing sync hooks)
+   - `X-Beyta-Timestamp`: Unix seconds (Express rejects skew > 300s)
+   - `X-Beyta-Signature`: hex HMAC-SHA256 of `<timestamp>\n<actor>\n<METHOD>\n<path_with_query>\n<sha256_hex(raw_body)>`
 
 ### CORS (Express)
 
-Allow origins `https://beyta.com` and the staging domain; allow headers
-`Authorization, Content-Type`; methods `GET, POST, PUT, OPTIONS`.
+**Not needed.** Browsers only call WordPress on the same origin; WordPress calls Express server-to-server.
 
 ### Errors
 
-Any non-2xx response:
+Any non-2xx response from Express or the proxy:
 
 ```json
-{ "error": { "code": "rate_limited", "message": "Too many requests, try again in a minute." } }
+{ "success": false, "code": "rate_limited", "message": "Too many requests. Please slow down." }
 ```
 
-Suggested codes: `bad_request`, `unauthorized`, `rate_limited`, `ai_unavailable`, `internal`.
+Suggested codes: `invalid_input`, `unauthenticated`, `rate_limited`, `backend_unreachable`, `internal`.
 The widget shows a friendly message and a **Try again** button (it resends the same payload).
 
 ---
@@ -478,30 +442,40 @@ explanation), optionally followed by more suggestions.
 
 ---
 
-## 4. Preferences object (shared by chat, comparison and alerts)
+## 4. Preferences object (shared by chat, comparison, and alerts)
+
+Matches `beyta-backend` (`GET /api/preferences`, `PATCH /api/preferences`):
 
 ```json
 {
-  "deal": "buy",
-  "location": "Tel Aviv",
-  "budget": { "min": 2000000, "max": 2500000, "currency": "ILS" },
-  "property_type": "apartment",
-  "bedrooms": 3,
-  "amenities": ["parking", "balcony", "elevator"],
-  "notes": "Close to schools"
+  "user_id": 42,
+  "buy_preferences": {
+    "locations": ["Tel Aviv"],
+    "budget_min": 2000000,
+    "budget_max": 2500000,
+    "bedrooms_min": 3,
+    "property_types": ["apartment"],
+    "listing_type": "sale",
+    "must_have": ["parking", "balcony", "elevator"]
+  },
+  "sell_profile": {},
+  "alerts": { "enabled": false, "channels": ["in_app"], "min_match": 80, "frequency": "instant", "max_per_day": 5 },
+  "inferred": {},
+  "version": 1
 }
 ```
 
-Unknown values are `null` (or `[]` / `""`).
-
 ---
 
-## 5. Other endpoints (outline, to be detailed)
+## 5. Other endpoints
 
-| Method & path | Purpose | Response (summary) |
-|---|---|---|
-| `GET /preferences` | Read saved preferences | `{ preferences }` |
-| `PUT /preferences` | Partial update | `{ preferences }` |
-| `POST /compare` | `{ property_ids: [..] }` → personalized comparison | `{ blocks: [ { type: "comparison", … } ] }` |
-| `GET /alerts` | New matching listings, strongest first | `{ alerts: [...], unread }` |
-| `POST /alerts/read` | `{ ids: [..] }` | `{ ok: true }` |
+| WP Proxy Path | Express Backend Path | Purpose | Response (summary) |
+|---|---|---|---|
+| `GET /me` | `GET /api/me` | Verify signed user | `{ success: true, user_id }` |
+| `GET /preferences` | `GET /api/preferences` | Read saved preferences | `{ success: true, preferences }` |
+| `PATCH /preferences` | `PATCH /api/preferences` | Partial update | `{ success: true, preferences, changed, warnings }` |
+| `DELETE /preferences/:block` | `DELETE /api/preferences/:block` | Reset a preferences block | `{ success: true, preferences, changed }` |
+| `GET /preferences/history` | `GET /api/preferences/history` | Preference change log | `{ success: true, history }` |
+| `POST /compare` | `POST /api/compare` | Compare 2–5 listings (coming next) | `{ blocks: [ { type: "comparison", … } ] }` |
+| `GET /alerts` | `GET /api/alerts` | New matching listings (coming next) | `{ alerts: [...], unread }` |
+| `POST /alerts/read` | `POST /api/alerts/read` | Mark alerts read (coming next) | `{ ok: true }` |

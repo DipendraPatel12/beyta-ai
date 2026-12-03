@@ -8,7 +8,7 @@ export const sendMessage = (payload) => request('/chat', { method: 'POST', body:
 
 export const getPreferences = () => request('/preferences');
 
-export const updatePreferences = (patch) => request('/preferences', { method: 'PUT', body: patch });
+export const updatePreferences = (patch) => request('/preferences', { method: 'PATCH', body: patch });
 
 export const compare = (propertyIds) =>
   request('/compare', { method: 'POST', body: { property_ids: propertyIds } });

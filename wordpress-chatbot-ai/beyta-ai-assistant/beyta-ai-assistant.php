@@ -18,8 +18,8 @@ define( 'BEYTA_AI_URL', plugin_dir_url( __FILE__ ) );
 define( 'BEYTA_AI_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once BEYTA_AI_PATH . 'includes/options.php';
-require_once BEYTA_AI_PATH . 'includes/jwt.php';
-require_once BEYTA_AI_PATH . 'includes/token-endpoint.php';
+require_once BEYTA_AI_PATH . 'includes/backend-proxy.php';
+require_once BEYTA_AI_PATH . 'includes/listing-sync.php';
 require_once BEYTA_AI_PATH . 'includes/frontend.php';
 
 if ( is_admin() ) {

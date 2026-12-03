@@ -50,7 +50,8 @@ function location(listing, prefs, context) {
   if (!info.known) return { unknown: true, notes: [item('location_unknown', 'The location is not listed, so location was not scored')] };
 
   const where = listing.neighborhood || listing.city;
-  if (info.exact) return { score: 1, met: [item('location_fit', `In ${where}, one of your preferred areas`)], missed: [] };
+  // Name the place the USER chose (e.g. their city), not a finer place they never mentioned
+  if (info.exact) return { score: 1, met: [item('location_fit', `In ${info.matched}, one of your preferred areas`)], missed: [] };
   return {
     score: cfg.location.sameCity,
     met: [],

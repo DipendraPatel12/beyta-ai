@@ -25,8 +25,8 @@ match percentage and explanation, and can compare 2–3 properties in a full rep
 1. Plugins → Add New → Upload Plugin → choose beyta-ai-assistant.zip → Install → Activate.
 2. Settings → Beyta AI. It starts in Demo mode, so you can check the design right away.
 3. For Live mode: add the shared secret to wp-config.php
-   `define( 'BEYTA_AI_JWT_SECRET', 'long-random-secret' );`
-   then enter the API base URL and switch Mode to Live.
+   `define( 'BEYTA_AI_SHARED_SECRET', 'long-random-secret' );`
+   matching `BEYTA_AI_SHARED_SECRET` in `beyta-backend/.env`, enter the Backend URL (e.g. `http://127.0.0.1:4000`), switch Mode to Live, and click Test Backend Connection.
 
 == Frequently Asked Questions ==
 
@@ -46,9 +46,8 @@ Both can be turned off in the settings.
 
 * `beyta_ai_config` — filter the config passed to the widget.
 * `beyta_ai_enabled` — return false to hide the widget on a request.
-* `beyta_ai_token_claims` — add claims to the visitor JWT.
-* `beyta_ai_token_allowed_hosts` — extra hosts allowed to request tokens (e.g. staging).
-* `beyta_ai_client_ip` — real client IP behind a proxy/CDN (used for rate limiting).
+* `beyta_ai_allowed_hosts` — extra hosts allowed to call the WordPress REST proxy (e.g. staging).
+* `beyta_ai_listing_post_type` — override the property post type slug for listing index sync (default `property`).
 
 == Changelog ==
 

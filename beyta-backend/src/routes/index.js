@@ -15,6 +15,9 @@ router.get('/health', async (_req, res) => {
   }
 });
 
+// Internal WordPress hook routes (system-signed, before user-only middleware).
+router.use('/internal', require('./internal.routes'));
+
 // Everything below this line needs a user signed by the WordPress plugin.
 router.use(requireWpUser);
 router.use(rateLimit({ name: 'api', windowMs: 60_000, max: 120 }));

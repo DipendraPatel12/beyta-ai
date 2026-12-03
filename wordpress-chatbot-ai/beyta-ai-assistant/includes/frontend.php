@@ -85,19 +85,18 @@ function beyta_ai_frontend_config() {
 	}
 
 	$config = array(
-		'mode'      => $s['mode'],
-		'apiBase'   => $s['api_base'],
-		'tokenUrl'  => rest_url( 'beyta-ai/v1/token' ),
-		'nonce'     => wp_create_nonce( 'wp_rest' ),
+		'mode'        => $s['mode'],
+		'apiBase'     => untrailingslashit( rest_url( 'beyta-ai/v1' ) ),
+		'nonce'       => wp_create_nonce( 'wp_rest' ),
 		'loggedIn'    => is_user_logged_in(),
 		'loginUrl'    => beyta_ai_login_url(),
 		'registerUrl' => beyta_ai_register_url(),
-		'assetsUrl' => BEYTA_AI_URL . 'assets/',
-		'version'   => BEYTA_AI_VERSION,
-		'loadFont'  => (bool) $s['load_font'],
-		'maps'      => (bool) $s['maps'],
-		'strings'   => (object) $strings,
-		'theme'     => (object) $theme,
+		'assetsUrl'   => BEYTA_AI_URL . 'assets/',
+		'version'     => BEYTA_AI_VERSION,
+		'loadFont'    => (bool) $s['load_font'],
+		'maps'        => (bool) $s['maps'],
+		'strings'     => (object) $strings,
+		'theme'       => (object) $theme,
 	);
 
 	/** Filter: change anything the widget receives. */

@@ -1,14 +1,11 @@
 /**
- * HTTP transport for the Express API (live mode).
+ * HTTP transport for live mode.
  *
- * Auth flow:
- *   1. POST tokenUrl (WordPress) → { token, expires_in }
- *   2. Every API call sends  Authorization: Bearer <token>
- *   3. On 401 the token is refreshed once and the call retried.
+ * Calls the same-origin WordPress REST proxy (config.apiBase = .../wp-json/beyta-ai/v1)
+ * using the visitor's WordPress login cookie + X-WP-Nonce. WordPress signs and forwards
+ * the request server-to-server to the Express backend with HMAC headers.
  *
- * Errors are normalised to ApiError { code, message, status } so the
- * UI can show a friendly message. Express should reply with
- *   { "error": { "code": "rate_limited", "message": "..." } }
+ * Errors are normalised to ApiError { code, message, status }.
  */
 import { config } from '../config.js';
 
@@ -21,58 +18,28 @@ export class ApiError extends Error {
   }
 }
 
-let token = null;
-let tokenExpiresAt = 0;
-let tokenRequest = null;
-
-async function getToken(forceRefresh = false) {
-  if (!config.tokenUrl) return null;
-  if (!forceRefresh && token && Date.now() < tokenExpiresAt - 30_000) return token;
-
-  tokenRequest ||= fetch(config.tokenUrl, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: config.nonce ? { 'X-WP-Nonce': config.nonce } : {},
-  })
-    .then(async (res) => {
-      if (!res.ok) throw new ApiError('auth_failed', 'Could not get an access token', res.status);
-      const data = await res.json();
-      token = data.token;
-      tokenExpiresAt = Date.now() + (data.expires_in || 900) * 1000;
-      return token;
-    })
-    .finally(() => {
-      tokenRequest = null;
-    });
-
-  return tokenRequest;
-}
-
-export async function request(path, { method = 'GET', body, timeout = 30_000, retried = false } = {}) {
+export async function request(path, { method = 'GET', body, timeout = 30_000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
-    const accessToken = await getToken(retried);
     const res = await fetch(`${config.apiBase}${path}`, {
       method,
+      credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(config.nonce ? { 'X-WP-Nonce': config.nonce } : {}),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
 
-    if (res.status === 401 && !retried && config.tokenUrl) {
-      clearTimeout(timer);
-      return request(path, { method, body, timeout, retried: true });
-    }
-
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      throw new ApiError(data?.error?.code || `http_${res.status}`, data?.error?.message || res.statusText, res.status);
+      const code = data?.error?.code || data?.code || `http_${res.status}`;
+      const message = data?.error?.message || data?.message || res.statusText;
+      throw new ApiError(code, message, res.status);
     }
     return data;
   } catch (err) {

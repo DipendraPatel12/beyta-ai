@@ -25,9 +25,9 @@ Double-clicking the HTML file won't work, because browsers block ES modules on `
 | Setting | What it does |
 |---|---|
 | Show the assistant / Hide on pages | Turn the widget on or off, or hide it on specific page IDs |
-| Mode | **Demo** (sample data) or **Live** (your Express API) |
-| API base URL | e.g. `https://api.beyta.com/v1` |
-| JWT secret | Shared with Express. Better: put `define( 'BEYTA_AI_JWT_SECRET', '…' );` in `wp-config.php` |
+| Mode | **Demo** (sample data) or **Live** (Express API via WordPress proxy) |
+| Backend URL | Server-to-server Express URL, e.g. `http://127.0.0.1:4000` (never exposed to browsers) |
+| Shared secret | Matches `BEYTA_AI_SHARED_SECRET` in `beyta-backend/.env`. Better: put `define( 'BEYTA_AI_SHARED_SECRET', '…' );` in `wp-config.php` |
 | Primary / Header color | Main brand colors (empty = Figma defaults) |
 | Assistant name, Subtitle, Welcome bubble text | Header and launcher wording |
 | Font / Maps | Load Exo 2 from Google; show Google Maps in comparisons |
@@ -37,11 +37,10 @@ Double-clicking the HTML file won't work, because browsers block ES modules on `
 ### Going live
 
 1. Generate a secret of at least 32 random characters. Put it in `wp-config.php` as
-   `BEYTA_AI_JWT_SECRET`, and in the Express server's environment.
-2. Express: allow CORS from your site and verify tokens (see *Auth* in `docs/api-contract.md`).
-3. Settings → Beyta AI: enter the API base URL, choose **Live**, and save.
-4. Open the site, then press F12 → Network. You should see `wp-json/beyta-ai/v1/token`, then `…/v1/chat`
-   with an `Authorization: Bearer …` header.
+   `BEYTA_AI_SHARED_SECRET`, and in `beyta-backend/.env` as `BEYTA_AI_SHARED_SECRET`.
+2. Ensure Express (`beyta-backend`) is running (e.g. `http://127.0.0.1:4000`). No CORS is required because WordPress proxies all calls server-to-server with HMAC-SHA256 headers.
+3. Settings → Beyta AI: enter the Backend URL, choose **Live**, save, and click **Test Backend Connection**.
+4. Open the site as a logged-in user, then press F12 → Network. You should see same-origin requests to `wp-json/beyta-ai/v1/...` with an `X-WP-Nonce` header.
 
 ### Open the assistant from your own buttons
 

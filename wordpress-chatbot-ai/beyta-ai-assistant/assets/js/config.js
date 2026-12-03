@@ -5,10 +5,9 @@
  * (see beyta-ai-assistant.php). The demo page sets it by hand.
  *
  *   mode      'mock' → fake data in the browser (UI development)
- *             'live' → real calls to the Express API
- *   apiBase   Express API base URL, e.g. https://api.beyta.com/v1
- *   tokenUrl  WordPress endpoint that returns a short-lived JWT
- *   nonce     WordPress REST nonce (sent when requesting the token)
+ *             'live' → real calls via the WordPress REST proxy (/wp-json/beyta-ai/v1)
+ *   apiBase   WordPress REST proxy base URL
+ *   nonce     WordPress REST nonce (sent on every proxy call)
  *   assetsUrl URL of the plugin's /assets/ folder (auto-detected)
  *   strings   optional overrides for any UI text in i18n/en.js
  *   maps      false = no Google Maps iframes in comparisons (privacy / cookie consent)
@@ -21,7 +20,6 @@ const detectedAssets = new URL('../', import.meta.url).href;
 export const config = Object.freeze({
   mode: user.mode === 'live' ? 'live' : 'mock',
   apiBase: (user.apiBase || '').replace(/\/+$/, ''),
-  tokenUrl: user.tokenUrl || '',
   nonce: user.nonce || '',
   // Guests can open the widget; typing or clicking inside asks them to log in (see main.js)
   loggedIn: user.loggedIn !== false, // defaults to true so the standalone demo page keeps working

@@ -67,10 +67,18 @@ test('a wrong secret, a tampered signature, or a changed user id are rejected', 
 });
 
 test('guests and malformed user ids are rejected', async () => {
-  for (const userId of ['0', '-5', 'abc', '1; DROP', '']) {
+  for (const userId of ['0', '-5', 'abc', 'system', '1; DROP', '']) {
     const r = await call('/api/me', { userId });
     assert.equal(r.status, 401, `user id "${userId}"`);
   }
+});
+
+test('system routes accept "system" signature and reject user ids or bad payloads', async () => {
+  const unauth = await call('/api/internal/listings/sync', { method: 'POST', userId: '42', body: { listing_ids: [1] } });
+  assert.equal(unauth.status, 401);
+
+  const badBody = await call('/api/internal/listings/sync', { method: 'POST', userId: 'system', body: { listing_ids: [] } });
+  assert.equal(badBody.status, 400);
 });
 
 test('an old or future timestamp is rejected (replay protection)', async () => {
