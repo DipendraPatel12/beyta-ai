@@ -1,5 +1,5 @@
 // Run: node scripts/check-wp-db.js  — proves the read-only WordPress connection works.
-const { wpDb, wpTable } = require('../src/db/wp');
+const { wpDb, wpTable } = require('../src/config/db');
 
 (async () => {
   const [rows] = await wpDb.query(

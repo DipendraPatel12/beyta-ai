@@ -110,8 +110,8 @@ function beyta_ai_render_settings_page() {
 						<?php if ( beyta_ai_backend_url_from_constant() ) : ?>
 							<p><span class="dashicons dashicons-yes-alt" style="color:#00a32a"></span> <code><?php echo esc_html( beyta_ai_backend_url() ); ?></code> <?php esc_html_e( '(set in wp-config.php via BEYTA_AI_BACKEND_URL)', 'beyta-ai-assistant' ); ?></p>
 						<?php else : ?>
-							<input id="beyta-ai-api" type="url" class="regular-text code" name="<?php echo beyta_ai_field_name( 'api_base' ); ?>" value="<?php echo esc_attr( $s['api_base'] ); ?>" placeholder="http://127.0.0.1:4000">
-							<p class="description"><?php esc_html_e( 'Server-to-server Express URL (never exposed to visitors). Usually http://127.0.0.1:4000 on the same server.', 'beyta-ai-assistant' ); ?></p>
+							<input id="beyta-ai-api" type="url" class="regular-text code" name="<?php echo beyta_ai_field_name( 'api_base' ); ?>" value="<?php echo esc_attr( $s['api_base'] ); ?>" placeholder="http://127.0.0.1:4100">
+							<p class="description"><?php esc_html_e( 'Server-to-server Express URL (never exposed to visitors). Usually http://127.0.0.1:4100 on the same server.', 'beyta-ai-assistant' ); ?></p>
 						<?php endif; ?>
 					</td>
 				</tr>

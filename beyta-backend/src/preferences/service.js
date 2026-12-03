@@ -1,7 +1,7 @@
 // The shared preferences store (feature 4). Everything that reads or changes a user's saved
 // preferences goes through here: the Manage Preferences screen, the AI Master, the scorer and the
 // alert job. The user id always comes from the caller's signed session, never from request data.
-const { wpDbApp } = require('../db/wp');
+const { wpDbApp } = require('../config/db');
 const { table } = require('../config/tables');
 const { HttpError } = require('../utils/http-error');
 const { ownedListingIds, knownLocations } = require('../listings/reader');

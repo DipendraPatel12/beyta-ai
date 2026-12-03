@@ -26,7 +26,7 @@ Double-clicking the HTML file won't work, because browsers block ES modules on `
 |---|---|
 | Show the assistant / Hide on pages | Turn the widget on or off, or hide it on specific page IDs |
 | Mode | **Demo** (sample data) or **Live** (Express API via WordPress proxy) |
-| Backend URL | Server-to-server Express URL, e.g. `http://127.0.0.1:4000` (never exposed to browsers) |
+| Backend URL | Server-to-server Express URL, e.g. `http://127.0.0.1:4100` (never exposed to browsers) |
 | Shared secret | Matches `BEYTA_AI_SHARED_SECRET` in `beyta-backend/.env`. Better: put `define( 'BEYTA_AI_SHARED_SECRET', '…' );` in `wp-config.php` |
 | Primary / Header color | Main brand colors (empty = Figma defaults) |
 | Assistant name, Subtitle, Welcome bubble text | Header and launcher wording |
@@ -38,7 +38,7 @@ Double-clicking the HTML file won't work, because browsers block ES modules on `
 
 1. Generate a secret of at least 32 random characters. Put it in `wp-config.php` as
    `BEYTA_AI_SHARED_SECRET`, and in `beyta-backend/.env` as `BEYTA_AI_SHARED_SECRET`.
-2. Ensure Express (`beyta-backend`) is running (e.g. `http://127.0.0.1:4000`). No CORS is required because WordPress proxies all calls server-to-server with HMAC-SHA256 headers.
+2. Ensure Express (`beyta-backend`) is running (e.g. `http://127.0.0.1:4100`). No CORS is required because WordPress proxies all calls server-to-server with HMAC-SHA256 headers.
 3. Settings → Beyta AI: enter the Backend URL, choose **Live**, save, and click **Test Backend Connection**.
 4. Open the site as a logged-in user, then press F12 → Network. You should see same-origin requests to `wp-json/beyta-ai/v1/...` with an `X-WP-Nonce` header.
 

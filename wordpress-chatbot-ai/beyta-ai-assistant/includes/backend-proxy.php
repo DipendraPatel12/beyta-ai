@@ -243,6 +243,9 @@ function beyta_ai_request_backend( $method, $api_path, $actor = null, $raw_body 
 	return array(
 		'status' => $status ? $status : 502,
 		'data'   => is_array( $data ) ? $data : null,
+		// Same JSON decoded as objects: keeps {} as {} when passed back to the browser
+		// (decoding into arrays would turn empty objects into []).
+		'json'   => is_array( $data ) ? json_decode( $raw ) : null,
 		'raw'    => $raw,
 	);
 }
@@ -271,7 +274,7 @@ function beyta_ai_proxy_user_request( WP_REST_Request $request, $api_path, $meth
 		return $response;
 	}
 
-	$payload  = null !== $result['data'] ? $result['data'] : array(
+	$payload  = null !== $result['json'] ? $result['json'] : array(
 		'success' => false,
 		'code'    => 'invalid_backend_response',
 		'message' => __( 'Unexpected response from the AI backend.', 'beyta-ai-assistant' ),

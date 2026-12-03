@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { start, stop, call, testUserId } = require('./helpers/signed-call');
 const service = require('../src/preferences/service');
 const { ownedListingIds } = require('../src/listings/reader');
-const { wpDb, wpDbApp } = require('../src/db/wp');
+const { wpDb, wpDbApp } = require('../src/config/db');
 
 test.before(start);
 test.after(async () => {

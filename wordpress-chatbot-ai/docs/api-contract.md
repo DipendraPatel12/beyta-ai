@@ -14,7 +14,7 @@ alerts and preferences sections are outlined and will be detailed in later miles
 | Item | Value |
 |---|---|
 | Browser Base URL | `/wp-json/beyta-ai/v1` (WordPress REST proxy, injected as `window.BeytaAI.apiBase`) |
-| Backend Base URL | `http://127.0.0.1:4000/api` (server-to-server only; Express never receives browser traffic) |
+| Backend Base URL | `http://127.0.0.1:4100/api` (server-to-server only; Express never receives browser traffic) |
 | Format | JSON, UTF-8. Request keys are `snake_case`. |
 | Auth (Browser → WP) | WordPress login cookie + `X-WP-Nonce` (logged-in users only) |
 | Auth (WP → Express) | HMAC-SHA256 headers (`X-Beyta-User-Id`, `X-Beyta-Timestamp`, `X-Beyta-Signature`) using `BEYTA_AI_SHARED_SECRET` |

@@ -4,7 +4,7 @@
 const { listActive, locationCityMap } = require('../src/listings/reader');
 const { rankListings } = require('../src/scoring');
 const { effective } = require('../src/preferences/merge');
-const { wpDb } = require('../src/db/wp');
+const { wpDb } = require('../src/config/db');
 
 const sample = {
   locations: ['Bet Shemesh'], budget_max: 3_000_000, bedrooms_min: 3, area_sqm_min: 80, must_have: ['elevator'], nice_to_have: ['parking'],

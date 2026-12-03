@@ -2,7 +2,7 @@
 // Reads with the read-only connection; writes with the write connection.
 // Never deletes rows (the write account has no DELETE): listings that are no
 // longer live are marked is_active = 0.
-const { wpDb, wpDbWrite, wpTable } = require('../db/wp');
+const { wpDb, wpDbWrite, wpTable } = require('../config/db');
 const cfg = require('./config');
 const { transformListing } = require('./transform');
 

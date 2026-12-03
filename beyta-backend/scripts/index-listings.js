@@ -2,7 +2,7 @@
 //   node scripts/index-listings.js            full rebuild of every live listing
 //   node scripts/index-listings.js --id 40865 one listing (use several --id flags for more)
 const { indexListings } = require('../src/listings/indexer');
-const { wpDb, wpDbWrite } = require('../src/db/wp');
+const { wpDb, wpDbWrite } = require('../src/config/db');
 
 const args = process.argv.slice(2);
 const ids = [];

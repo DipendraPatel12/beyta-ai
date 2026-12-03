@@ -1,17 +1,20 @@
-// Database configuration for sequelize-cli and src/models/index.js.
-// Values come from .env so credentials are never hard-coded.
+// Sequelize CLI config for migrations that create OUR tables inside the WordPress database.
+// Uses the write account (create/insert/update, no drop/delete). Run: npm run db:migrate
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
 const base = {
-  username: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  dialect: process.env.DB_DIALECT || 'mysql',
-  // Dev only: loopback connection to LocalWP MySQL. Use TLS in production.
+  username: process.env.WP_DB_WRITE_USER,
+  password: process.env.WP_DB_WRITE_PASSWORD,
+  database: process.env.WP_DB_NAME,
+  host: process.env.WP_DB_HOST || '127.0.0.1',
+  port: Number(process.env.WP_DB_PORT) || 3306,
+  dialect: 'mysql',
+  // Dev only: loopback to LocalWP MySQL 8.4. Use TLS in production.
   dialectOptions: process.env.NODE_ENV === 'production' ? {} : { allowPublicKeyRetrieval: true },
+  // Keeps our migration history out of the way of WordPress tables.
+  migrationStorage: 'sequelize',
+  migrationStorageTableName: require('./tables').table('migrations'),
 };
 
 module.exports = {

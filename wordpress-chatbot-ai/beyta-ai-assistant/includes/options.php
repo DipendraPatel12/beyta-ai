@@ -12,7 +12,7 @@ function beyta_ai_defaults() {
 	return array(
 		'enabled'       => 1,
 		'mode'          => 'mock',                  // 'mock' (demo data) | 'live' (Express API via WP proxy)
-		'api_base'      => 'http://127.0.0.1:4000', // Server-to-server Express URL (never printed to browser)
+		'api_base'      => 'http://127.0.0.1:4100', // Server-to-server Express URL (never printed to browser)
 		'shared_secret' => '',                      // Fallback only if BEYTA_AI_SHARED_SECRET is not in wp-config.php
 		'jwt_secret'    => '',                      // Deprecated alias kept only for backwards compatibility
 		'maps'          => 1,                       // Google Maps embeds in comparisons
@@ -45,9 +45,19 @@ function beyta_ai_backend_url() {
 		$raw = (string) BEYTA_AI_BACKEND_URL;
 	} else {
 		$raw = (string) beyta_ai_setting( 'api_base' );
+		// Older installs saved an empty URL; an empty value means "use the default".
+		if ( '' === trim( $raw ) ) {
+			$defaults = beyta_ai_defaults();
+			$raw      = (string) $defaults['api_base'];
+		}
 	}
 	$url = untrailingslashit( trim( $raw ) );
 	return preg_replace( '#/(api|v1)$#i', '', $url );
+}
+
+/** True when WordPress can reach and sign requests to the backend (URL set, secret of 32+ characters). */
+function beyta_ai_backend_ready() {
+	return '' !== beyta_ai_backend_url() && strlen( beyta_ai_shared_secret() ) >= 32;
 }
 
 function beyta_ai_backend_url_from_constant() {
@@ -130,7 +140,7 @@ function beyta_ai_sanitize_settings( $input ) {
 
 	if ( 'live' === $out['mode'] ) {
 		if ( '' === $out['api_base'] && ! beyta_ai_backend_url_from_constant() ) {
-			add_settings_error( BEYTA_AI_OPTION, 'beyta_ai_api', __( 'Live mode needs a Backend URL (e.g. http://127.0.0.1:4000).', 'beyta-ai-assistant' ) );
+			add_settings_error( BEYTA_AI_OPTION, 'beyta_ai_api', __( 'Live mode needs a Backend URL (e.g. http://127.0.0.1:4100).', 'beyta-ai-assistant' ) );
 		}
 		$effective_secret = beyta_ai_secret_from_constant() ? str_repeat( 'x', 32 ) : $out['shared_secret'];
 		if ( strlen( $effective_secret ) < 32 ) {

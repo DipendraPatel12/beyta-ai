@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { listActive, locationCityMap } = require('../src/listings/reader');
 const { rankListings, scoreListing } = require('../src/scoring');
-const { wpDb } = require('../src/db/wp');
+const { wpDb } = require('../src/config/db');
 
 test.after(() => wpDb.end());
 

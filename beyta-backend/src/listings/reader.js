@@ -1,6 +1,6 @@
 // The only way the tools read listings. Fixed, parameterised queries on the index table.
 // The AI supplies values, never SQL. Owner and other internal fields are not in the allowlist.
-const { wpDb } = require('../db/wp');
+const { wpDb } = require('../config/db');
 const { indexTable } = require('./config');
 const { PUBLIC_COLUMNS, filterOutput } = require('../validation/allowlist');
 const { validateToolInput, MAX_LIMIT, MAX_COMPARE } = require('../validation/schemas');

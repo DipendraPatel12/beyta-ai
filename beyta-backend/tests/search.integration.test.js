@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { searchListings } = require('../src/listings/reader');
-const { wpDb } = require('../src/db/wp');
+const { wpDb } = require('../src/config/db');
 
 test.after(() => wpDb.end());
 

@@ -6,6 +6,7 @@ const SECRET = 'test-secret-test-secret-test-secret-1234';
 process.env.BEYTA_AI_SHARED_SECRET = SECRET;
 
 const app = require('../src/app');
+const { wpDb, wpDbWrite, wpDbApp } = require('../src/config/db');
 const { sign } = require('../src/middlewares/auth.middleware');
 const { createRateLimiter } = require('../src/middlewares/rate-limit.middleware');
 
@@ -17,7 +18,11 @@ test.before(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-test.after(() => new Promise((resolve) => server.close(resolve)));
+// Close the HTTP server and the DB pools (/api/health opens real connections), or Node never exits.
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await Promise.all([wpDb.end(), wpDbWrite.end(), wpDbApp.end()]);
+});
 
 /** Call the API the way the WordPress plugin will. */
 async function call(path, { method = 'GET', userId = '42', body, secret = SECRET, timestamp, tamper, headers } = {}) {

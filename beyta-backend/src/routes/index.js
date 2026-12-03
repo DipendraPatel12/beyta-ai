@@ -1,14 +1,14 @@
 const { Router } = require('express');
-const { sequelize } = require('../config/db');
+const { wpDb, wpDbApp } = require('../config/db');
 const { requireWpUser } = require('../middlewares/auth.middleware');
 const { rateLimit } = require('../middlewares/rate-limit.middleware');
 
 const router = Router();
 
-// Health check: confirms the server is up and the database is reachable. No login needed.
+// Health check: confirms the server is up and runtime DB pools are reachable. No login needed.
 router.get('/health', async (_req, res) => {
   try {
-    await sequelize.authenticate();
+    await Promise.all([wpDb.query('SELECT 1'), wpDbApp.query('SELECT 1')]);
     res.json({ status: 'ok', database: 'connected' });
   } catch (error) {
     res.status(503).json({ status: 'error', database: 'disconnected', message: error.message });

@@ -26,7 +26,7 @@ match percentage and explanation, and can compare 2–3 properties in a full rep
 2. Settings → Beyta AI. It starts in Demo mode, so you can check the design right away.
 3. For Live mode: add the shared secret to wp-config.php
    `define( 'BEYTA_AI_SHARED_SECRET', 'long-random-secret' );`
-   matching `BEYTA_AI_SHARED_SECRET` in `beyta-backend/.env`, enter the Backend URL (e.g. `http://127.0.0.1:4000`), switch Mode to Live, and click Test Backend Connection.
+   matching `BEYTA_AI_SHARED_SECRET` in `beyta-backend/.env`, enter the Backend URL (e.g. `http://127.0.0.1:4100`), switch Mode to Live, and click Test Backend Connection.
 
 == Frequently Asked Questions ==
 

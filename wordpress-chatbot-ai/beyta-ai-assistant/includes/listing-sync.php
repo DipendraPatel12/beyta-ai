@@ -23,7 +23,9 @@ function beyta_ai_queue_listing_sync( $post_id ) {
 	if ( ! $post_id ) {
 		return;
 	}
-	if ( 'live' !== beyta_ai_setting( 'mode' ) ) {
+	// Sync whenever the backend is configured, independent of the widget's demo/live mode,
+	// so the listings index stays current even while the chat UI still uses demo data.
+	if ( ! beyta_ai_backend_ready() ) {
 		return;
 	}
 
